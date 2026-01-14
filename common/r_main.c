@@ -21,6 +21,10 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 #include <stdint.h>
 
+#ifdef __sgi
+#include <alloca.h>
+#endif
+
 #include "cmd.h"
 #include "console.h"
 #include "protocol.h"

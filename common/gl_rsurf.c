@@ -23,6 +23,10 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include <float.h>
 #include <math.h>
 
+#ifdef __sgi
+#include <alloca.h>
+#endif
+
 #include "console.h"
 #include "developer.h"
 #include "gl_model.h"
@@ -131,7 +135,7 @@ R_BuildLightMap(msurface_t *surf, byte *dest, int stride)
     /* set to full bright if no light data */
     if (!cl.worldmodel->lightdata) {
         memset(blocklights, 255, size * gl_lightmap_bytes * sizeof(blocklights[0]));
-	goto store;
+	    goto store;
     }
 
     /* clear to no light */
@@ -140,22 +144,22 @@ R_BuildLightMap(msurface_t *surf, byte *dest, int stride)
     /* add all the lightmaps */
     lightmap = surf->samples;
     if (lightmap) {
-	foreach_surf_lightstyle(surf, map) {
-	    scale = d_lightstylevalue[surf->styles[map]];
-	    surf->cached_light[map] = scale;	// 8.8 fraction
+    	foreach_surf_lightstyle(surf, map) {
+            scale = d_lightstylevalue[surf->styles[map]];
+            surf->cached_light[map] = scale;	// 8.8 fraction
             block = blocklights;
-	    for (i = 0; i < size; i++) {
+            for (i = 0; i < size; i++) {
                 *block++ += *lightmap++ * scale;
                 *block++ += *lightmap++ * scale;
                 *block++ += *lightmap++ * scale;
                 block++, lightmap++;
             }
-	}
+	    }
     }
 
     /* add all the dynamic lights */
     if (surf->dlightframe == r_framecount)
-	R_AddDynamicLights(surf, blocklights);
+	    R_AddDynamicLights(surf, blocklights);
 
     /* bound, invert, and shift */
   store:
@@ -163,9 +167,12 @@ R_BuildLightMap(msurface_t *surf, byte *dest, int stride)
     int shift = gl_overbright.value ? 8 : 7;
     for (i = 0; i < tmax; i++, dest += stride - (smax * gl_lightmap_bytes)) {
         for (j = 0; j < smax; j++) {
-            *dest++ = qmin(*block++ >> shift, 255u);
-            *dest++ = qmin(*block++ >> shift, 255u);
-            *dest++ = qmin(*block++ >> shift, 255u);
+            unsigned v = *block++ >> shift;
+            *dest++ = qmin(v, 255u);
+            v = *block++ >> shift;
+            *dest++ = qmin(v, 255u);
+            v = *block++ >> shift;
+            *dest++ = qmin(v, 255u);
             *dest++ = 255;
             block++;
         }
@@ -212,7 +219,6 @@ R_UploadLightmapBlockUpdates(glbrushmodel_t *glbrushmodel)
                         gl_lightmap_format,
                         GL_UNSIGNED_BYTE,
                         pixels);
-
         rect->l = BLOCK_WIDTH;
         rect->t = BLOCK_HEIGHT;
         rect->h = 0;
@@ -504,11 +510,14 @@ static inline void
 TriBuf_VertexPointer(triangle_buffer_t *buffer)
 {
     assert(buffer->state == TRIBUF_STATE_FINALISED);
+#ifdef GL_ARRAY_BUFFER
     if (gl_buffer_objects_enabled && buffer->material) {
         qglBindBuffer(GL_ARRAY_BUFFER, gl_bmodel_vertex_buffers[buffer->material->buffer_id].vbo);
         glVertexPointer(3, GL_FLOAT, sizeof(buffer->final_verts[0]), 0);
         qglBindBuffer(GL_ARRAY_BUFFER, 0);
-    } else {
+    } else
+#endif
+    {
         glVertexPointer(3, GL_FLOAT, sizeof(buffer->final_verts[0]), buffer->final_verts);
     }
 }
@@ -518,11 +527,14 @@ TriBuf_TexCoordPointer(triangle_buffer_t *buffer, uint8_t texcoord_index)
 {
     assert(buffer->state == TRIBUF_STATE_FINALISED);
     assert(texcoord_index < 2);
+#ifdef GL_ARRAY_BUFFER
     if (gl_buffer_objects_enabled && buffer->material) {
         qglBindBuffer(GL_ARRAY_BUFFER, gl_bmodel_vertex_buffers[buffer->material->buffer_id].vbo);
         glTexCoordPointer(2, GL_FLOAT, sizeof(buffer->final_verts[0]), &((vec7_t *)(0))[0][3 + 2 * texcoord_index]);
         qglBindBuffer(GL_ARRAY_BUFFER, 0);
-    } else {
+    } else
+#endif
+    {
         glTexCoordPointer(2, GL_FLOAT, sizeof(buffer->final_verts[0]), &buffer->final_verts[0][3 + 2 * texcoord_index]);
     }
 }
@@ -720,18 +732,18 @@ static void
 TriBuf_DrawTurb(triangle_buffer_t *buffer, const texture_t *texture, float alpha)
 {
     if (gl_mtexable) {
-	GL_DisableMultitexture();
-	GL_SelectTMU(GL_TEXTURE0);
+	    GL_DisableMultitexture();
+	    GL_SelectTMU(GL_TEXTURE0);
     }
 
     if (alpha < 1.0f) {
-	glEnable(GL_BLEND);
+	    glEnable(GL_BLEND);
         glDepthMask(GL_FALSE);
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
         glColor4f(1, 1, 1, qmax(alpha, 0.0f));
     }
 
-    GL_Bind(texture->gl_warpimage);
+    GL_Bind(texture->u.warp.gl_warpimage);
     glTexEnvf(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
 
     const struct buffer_state state = {
@@ -740,13 +752,13 @@ TriBuf_DrawTurb(triangle_buffer_t *buffer, const texture_t *texture, float alpha
     TriBuf_DrawElements(buffer, &state);
 
     if (alpha < 1.0f) {
-	glColor4f(1, 1, 1, 1);
-	glDisable(GL_BLEND);
+	    glColor4f(1, 1, 1, 1);
+	    glDisable(GL_BLEND);
         glDepthMask(GL_TRUE);
     }
 
     if (gl_mtexable) {
-	GL_EnableMultitexture();
+	    GL_EnableMultitexture();
     }
 }
 
@@ -783,10 +795,10 @@ TriBuf_DrawTurbVP(triangle_buffer_t *buffer, const texture_t *texture, float alp
     params[2] =            r_warpscale.value  * 0.015625f;       // scaled by 1/64
     params[3] =            r_warpscale.value  * 0.03125f;        // scaled by 1/32
 
-    qglBindProgram(GL_VERTEX_PROGRAM_ARB, vp.warp);
+    qglBindProgram(GL_VERTEX_PROGRAM_ARB, vp.u.s.warp);
     qglProgramEnvParameter4fv(GL_VERTEX_PROGRAM_ARB, 0, params);
 
-    qglBindProgram(GL_FRAGMENT_PROGRAM_ARB, Fog_GetDensity() > 0 ? fp.warp_fog : fp.warp);
+    qglBindProgram(GL_FRAGMENT_PROGRAM_ARB, Fog_GetDensity() > 0 ? fp.u.s.warp_fog : fp.u.s.warp);
     qglProgramEnvParameter4fv(GL_FRAGMENT_PROGRAM_ARB, 0, params);
     qglProgramEnvParameter4f(GL_FRAGMENT_PROGRAM_ARB, 1, 1, 1, 1, alpha);
 
@@ -799,7 +811,7 @@ TriBuf_DrawTurbVP(triangle_buffer_t *buffer, const texture_t *texture, float alp
     TriBuf_DrawElements(buffer, &state);
 
     if (alpha < 1.0f) {
-	glDisable(GL_BLEND);
+	    glDisable(GL_BLEND);
         glDepthMask(GL_TRUE);
     }
 
@@ -813,7 +825,7 @@ static void
 TriBuf_DrawFlat(triangle_buffer_t *buffer)
 {
     if (gl_mtexable) {
-	GL_DisableMultitexture();
+	    GL_DisableMultitexture();
     }
 
     glDisable(GL_TEXTURE_2D);
@@ -825,7 +837,7 @@ TriBuf_DrawFlat(triangle_buffer_t *buffer)
     glEnable(GL_TEXTURE_2D);
 
     if (gl_mtexable) {
-	GL_EnableMultitexture();
+	    GL_EnableMultitexture();
     }
 }
 
@@ -833,11 +845,11 @@ static void
 TriBuf_DrawSky(triangle_buffer_t *buffer, const texture_t *texture)
 {
     if (gl_mtexable) {
-	GL_SelectTMU(GL_TEXTURE0);
-	glTexEnvf(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_REPLACE);
-	GL_Bind(texture->gl_texturenum);
-	GL_SelectTMU(GL_TEXTURE1);
-        GL_Bind(texture->gl_texturenum_alpha);
+	    GL_SelectTMU(GL_TEXTURE0);
+	    glTexEnvf(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_REPLACE);
+	    GL_Bind(texture->gl_texturenum);
+	    GL_SelectTMU(GL_TEXTURE1);
+        GL_Bind(texture->u.gl_texturenum_alpha);
         glTexEnvf(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_DECAL);
 
         const struct buffer_state state = {
@@ -846,25 +858,25 @@ TriBuf_DrawSky(triangle_buffer_t *buffer, const texture_t *texture)
                 [1] = { .active = true, .slot = 1 },
             }
         };
-	TriBuf_DrawElements(buffer, &state);
+	    TriBuf_DrawElements(buffer, &state);
     } else {
-	glTexEnvf(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_REPLACE);
-	GL_Bind(texture->gl_texturenum);
+	    glTexEnvf(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_REPLACE);
+	    GL_Bind(texture->gl_texturenum);
 
         const struct buffer_state state = {
             .texcoords = { [0] = { .active = true, .slot = 1 } }
         };
-	TriBuf_DrawElements(buffer, &state);
+	    TriBuf_DrawElements(buffer, &state);
 
-	glDepthMask(GL_FALSE);
+	    glDepthMask(GL_FALSE);
         glEnable(GL_BLEND);
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-        GL_Bind(texture->gl_texturenum_alpha);
+        GL_Bind(texture->u.gl_texturenum_alpha);
 
         TriBuf_DrawElements(buffer, &state);
 
         glDisable(GL_BLEND);
-	glDepthMask(GL_TRUE);
+	    glDepthMask(GL_TRUE);
     }
 
     // TODO: Use single pass with a skyfog texture of the right color/alpha
@@ -877,7 +889,7 @@ TriBuf_DrawSky(triangle_buffer_t *buffer, const texture_t *texture)
         glColor4f(color[0], color[1], color[2], qclamp(map_skyfog, 0.0f, 1.0f));
 
         const struct buffer_state state = {0};
-	TriBuf_DrawElements(buffer, &state);
+	    TriBuf_DrawElements(buffer, &state);
 
         glColor4f(1, 1, 1, 1);
         glDisable(GL_BLEND);
@@ -925,10 +937,10 @@ TriBuf_DrawSolid(triangle_buffer_t *buffer, const texture_t *texture, lm_block_t
     }
 
     if (gl_mtexable) {
-	GL_SelectTMU(GL_TEXTURE0);
-	glTexEnvf(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
-	GL_Bind(texture->gl_texturenum);
-	GL_SelectTMU(GL_TEXTURE1);
+	    GL_SelectTMU(GL_TEXTURE0);
+	    glTexEnvf(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
+	    GL_Bind(texture->gl_texturenum);
+	    GL_SelectTMU(GL_TEXTURE1);
         GL_Bind(block->texture);
 
         if (gl_texture_env_combine && gl_overbright.value) {
@@ -947,18 +959,18 @@ TriBuf_DrawSolid(triangle_buffer_t *buffer, const texture_t *texture, lm_block_t
                 [1] = { .active = true, .slot = 1 },
             }
         };
-        if (gl_num_texture_units > 2 && TextureIsValid(texture->gl_texturenum_fullbright) && gl_fullbrights.value) {
+        if (gl_num_texture_units > 2 && TextureIsValid(texture->u.gl_texturenum_fullbright) && gl_fullbrights.value) {
             GL_SelectTMU(GL_TEXTURE2);
             glEnable(GL_TEXTURE_2D);
             glTexEnvf(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_DECAL);
-            GL_Bind(texture->gl_texturenum_fullbright);
+            GL_Bind(texture->u.gl_texturenum_fullbright);
             state.texcoords[2].active = true;
             state.texcoords[2].slot = 0;
         }
 
-	TriBuf_DrawElements(buffer, &state);
+	    TriBuf_DrawElements(buffer, &state);
 
-        if (gl_num_texture_units > 2 && TextureIsValid(texture->gl_texturenum_fullbright) && gl_fullbrights.value) {
+        if (gl_num_texture_units > 2 && TextureIsValid(texture->u.gl_texturenum_fullbright) && gl_fullbrights.value) {
             glDisable(GL_TEXTURE_2D);
             GL_SelectTMU(GL_TEXTURE1);
         }
@@ -969,13 +981,14 @@ TriBuf_DrawSolid(triangle_buffer_t *buffer, const texture_t *texture, lm_block_t
             glTexEnvf(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
         }
     } else {
+        GL_SelectTMU(GL_TEXTURE0);
         glTexEnvf(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
-	GL_Bind(texture->gl_texturenum);
+	    GL_Bind(texture->gl_texturenum);
 
         struct buffer_state state = {
             .texcoords = { [0] = { .active = true, .slot = 0 } }
         };
-	TriBuf_DrawElements(buffer, &state);
+    	TriBuf_DrawElements(buffer, &state);
 
         /*
          * By using the depth equal test, we automatically mask the
@@ -991,7 +1004,6 @@ TriBuf_DrawSolid(triangle_buffer_t *buffer, const texture_t *texture, lm_block_t
         }
         Fog_StartBlend();
         GL_Bind(block->texture);
-
         state.texcoords[0].slot = 1;
         TriBuf_DrawElements(buffer, &state);
 
@@ -1012,9 +1024,9 @@ TriBuf_DrawSolid(triangle_buffer_t *buffer, const texture_t *texture, lm_block_t
         glDisable(GL_BLEND);
         glDepthFunc(GL_LEQUAL);
     }
-
+#if 0
     /* Extra pass for fullbrights */
-    if ((!gl_mtexable || gl_num_texture_units < 3) && TextureIsValid(texture->gl_texturenum_fullbright) && gl_fullbrights.value) {
+    if ((!gl_mtexable || gl_num_texture_units < 3) && TextureIsValid(texture->u.gl_texturenum_fullbright) && gl_fullbrights.value) {
         if (gl_mtexable) {
             GL_DisableMultitexture();
             GL_SelectTMU(GL_TEXTURE0);
@@ -1024,7 +1036,7 @@ TriBuf_DrawSolid(triangle_buffer_t *buffer, const texture_t *texture, lm_block_t
         glEnable(GL_BLEND);
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-        GL_Bind(texture->gl_texturenum_fullbright);
+        GL_Bind(texture->u.gl_texturenum_fullbright);
 
         const struct buffer_state state = {
             .texcoords[0] = { .active = true, .slot = 0 },
@@ -1038,7 +1050,7 @@ TriBuf_DrawSolid(triangle_buffer_t *buffer, const texture_t *texture, lm_block_t
             GL_EnableMultitexture();
         }
     }
-
+#endif
     if (flags & SURF_DRAWFENCE) {
         if (alpha < 1.0f)
             glAlphaFunc(GL_GREATER, 0.666);
@@ -1162,7 +1174,7 @@ DrawSkyChain_RenderSkyBrushPolys(triangle_buffer_t *buffer, materialchain_t *mat
     if (mins) {
         vec7_t *vertbuf = gl_bmodel_vertex_buffers[materialchain->material->buffer_id].vertices;
         for (msurface_t *surf = materialchain->surf ; surf; surf = surf->chain) {
-            Sky_AddPolyToSkyboxBounds(&vertbuf[surf->buffer_offset], surf->numedges, mins, maxs);
+            Sky_AddPolyToSkyboxBounds((const vec7_t *)&vertbuf[surf->buffer_offset], surf->numedges, mins, maxs);
             TriBuf_AddSurf(buffer, surf);
         }
     } else {
@@ -1210,13 +1222,13 @@ DrawSkyChain_RenderSkyBrushPolys(triangle_buffer_t *buffer, materialchain_t *mat
                     if (!(surf->flags & SURF_PLANEBACK) && dot < -BACKFACE_EPSILON)
                         continue;
                     surface_material_t *material = &GLBrushModel(BrushModel(entity->model))->materials[surf->material];
-                    const vec7_t *inverts = gl_bmodel_vertex_buffers[material->buffer_id].vertices + surf->buffer_offset;
+                    const vec7_t *inverts = (const vec7_t *)(gl_bmodel_vertex_buffers[material->buffer_id].vertices + surf->buffer_offset);
                     TransformPoly(entity, &xfrm, inverts, poly->verts, surf->numedges, polymins, polymaxs);
                     if (R_CullBox(polymins, polymaxs))
                         continue;
                     poly->numverts = surf->numedges;
                     if (mins)
-                        Sky_AddPolyToSkyboxBounds(poly->verts, poly->numverts, mins, maxs);
+                        Sky_AddPolyToSkyboxBounds((const vec7_t *)poly->verts, poly->numverts, mins, maxs);
                     if (!TriBuf_CheckSpacePoly(buffer, poly)) {
                         TriBuf_DrawElements(buffer, state);
                         TriBuf_Prepare(buffer, &dummy);
@@ -2334,12 +2346,13 @@ GL_UploadLightmaps(const model_t *model, const glbrushmodel_resource_t *resource
 	block->rectchange.w = 0;
 	block->rectchange.h = 0;
 
-        if (!TextureIsValid(block->texture)) {
-            pic.width = pic.stride = BLOCK_WIDTH;
-            pic.height = BLOCK_HEIGHT;
-            pic.pixels = block->data;
-            block->texture = GL_AllocTexture8(model, va("@lightmap_%03d", i), &pic, TEXTURE_TYPE_LIGHTMAP);
-        }
+    if (!TextureIsValid(block->texture)) {
+        pic.width = pic.stride = BLOCK_WIDTH;
+        pic.height = BLOCK_HEIGHT;
+        pic.pixels = block->data;
+
+        block->texture = GL_AllocTexture8(model, va("@lightmap_%03d", i), &pic, TEXTURE_TYPE_LIGHTMAP);
+    }
 
 	GL_Bind(block->texture);
 	glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);

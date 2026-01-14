@@ -20,6 +20,10 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 // r_main.c
 
 #include "console.h"
+#ifdef __sgi
+#include <alloca.h>
+#endif
+
 #include "developer.h"
 #include "draw.h"
 #include "gl_model.h"
@@ -809,11 +813,11 @@ R_AliasDrawModel(entity_t *entity)
         vertexbuf1 = (float *)NULL + lerpdata.pose1 * numverts * 6;
         glEnable(GL_VERTEX_PROGRAM_ARB);
         if (do_lerp) {
-            qglBindProgram(GL_VERTEX_PROGRAM_ARB, vp.alias_lerp);
+            qglBindProgram(GL_VERTEX_PROGRAM_ARB, vp.u.s.alias_lerp);
             qglProgramLocalParameter4f(GL_VERTEX_PROGRAM_ARB, 0, weight0, weight0, weight0, weight0);
             qglProgramLocalParameter4f(GL_VERTEX_PROGRAM_ARB, 1, weight1, weight1, weight1, weight1);
         } else {
-            qglBindProgram(GL_VERTEX_PROGRAM_ARB, vp.alias_nolerp);
+            qglBindProgram(GL_VERTEX_PROGRAM_ARB, vp.u.s.alias_nolerp);
         }
 
         /* Calculate lighting parameters for the vertex program */
@@ -911,8 +915,10 @@ R_AliasDrawModel(entity_t *entity)
     }
 
     /* Indices and texture coordinates are static buffers or raw model data */
+#ifdef GL_ARRAY_BUFFER
     if (gl_buffer_objects_enabled)
-        qglBindBuffer(GL_ELEMENT_ARRAY_BUFFER, GL_Aliashdr(aliashdr)->buffers.index);
+        qglBindBuffer(GL_ELEMENT_ARRAY_BUFFER, GL_Aliashdr(aliashdr)->buffers.s.index);
+#endif
 
     const qgltexture_t *skin = R_AliasSetupSkin(entity, aliashdr);
     qboolean skin_has_fullbrights = TextureIsValid(skin->fullbright);
@@ -954,7 +960,8 @@ R_AliasDrawModel(entity_t *entity)
     glEnableClientState(GL_TEXTURE_COORD_ARRAY);
     if (use_vp) {
 	/* Primary vertices and normals */
-        qglBindBuffer(GL_ARRAY_BUFFER, GL_Aliashdr(aliashdr)->buffers.vertex);
+#ifdef GL_ARRAY_BUFFER
+        qglBindBuffer(GL_ARRAY_BUFFER, GL_Aliashdr(aliashdr)->buffers.s.vertex);
         glVertexPointer(3, GL_FLOAT, 6 * sizeof(float), vertexbuf0);
         glEnableClientState(GL_NORMAL_ARRAY);
         glNormalPointer(GL_FLOAT, 6 * sizeof(float), vertexbuf0 + 3);
@@ -968,11 +975,14 @@ R_AliasDrawModel(entity_t *entity)
 	}
 
         qglBindBuffer(GL_ARRAY_BUFFER, 0);
+#endif
     } else if (gl_buffer_objects_enabled && !do_lerp) {
+#ifdef GL_ARRAY_BUFFER
         /* Use static vertex/normals buffers on the GPU */
-        qglBindBuffer(GL_ARRAY_BUFFER, GL_Aliashdr(aliashdr)->buffers.vertex);
+        qglBindBuffer(GL_ARRAY_BUFFER, GL_Aliashdr(aliashdr)->buffers.s.vertex);
         glVertexPointer(3, GL_FLOAT, 6 * sizeof(float), vertexbuf0);
         qglBindBuffer(GL_ARRAY_BUFFER, 0);
+#endif
     } else {
         /* Client side vertex buffer for upload */
         glVertexPointer(3, GL_FLOAT, 6 * sizeof(float), vertexbuf0);
@@ -980,9 +990,11 @@ R_AliasDrawModel(entity_t *entity)
 
     /* Bind texture coordinates */
     if (gl_buffer_objects_enabled) {
-        qglBindBuffer(GL_ARRAY_BUFFER, GL_Aliashdr(aliashdr)->buffers.texcoord);
+#ifdef GL_ARRAY_BUFFER
+        qglBindBuffer(GL_ARRAY_BUFFER, GL_Aliashdr(aliashdr)->buffers.s.texcoord);
         glTexCoordPointer(2, GL_FLOAT, 0, texcoords);
         qglBindBuffer(GL_ARRAY_BUFFER, 0);
+#endif
     } else {
         glTexCoordPointer(2, GL_FLOAT, 0, texcoords);
     }
@@ -995,9 +1007,11 @@ R_AliasDrawModel(entity_t *entity)
         glEnableClientState(GL_TEXTURE_COORD_ARRAY);
 
         if (gl_buffer_objects_enabled) {
-            qglBindBuffer(GL_ARRAY_BUFFER, GL_Aliashdr(aliashdr)->buffers.texcoord);
+#ifdef GL_ARRAY_BUFFER
+            qglBindBuffer(GL_ARRAY_BUFFER, GL_Aliashdr(aliashdr)->buffers.s.texcoord);
             glTexCoordPointer(2, GL_FLOAT, 0, texcoords);
             qglBindBuffer(GL_ARRAY_BUFFER, 0);
+#endif
         } else {
             glTexCoordPointer(2, GL_FLOAT, 0, texcoords);
         }
@@ -1060,8 +1074,10 @@ R_AliasDrawModel(entity_t *entity)
     glPopMatrix();
 
     /* Unbind the index buffer */
+#ifdef GL_ARRAY_BUFFER
     if (gl_buffer_objects_enabled)
         qglBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+#endif
 
     /* Disable the vertex program if we enabled it */
     if (use_vp) {

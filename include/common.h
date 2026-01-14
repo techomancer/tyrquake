@@ -118,7 +118,7 @@ static inline int bswap32(int l)
         | (((l >> 24) & 255) <<  0);
 }
 
-#ifdef __BIG_ENDIAN__
+#if defined(__BIG_ENDIAN__) || defined(_MIPSEB) || defined(MIPSEB) || (defined(__sgi) && defined(__mips))
 static inline short BigShort(short s) { return s; }
 static inline int BigLong(int l) { return l; }
 static inline float BigFloat(float f) { return f; }

@@ -224,10 +224,10 @@ GL_GetTextureMaterialClass(texture_t *texture)
     if (texture->name[0] == '*')
         return MATERIAL_LIQUID;
     if (texture->name[0] == '{')
-        return TextureIsValid(texture->gl_texturenum_fullbright) ? MATERIAL_FENCE_FULLBRIGHT : MATERIAL_FENCE;
+        return TextureIsValid(texture->u.gl_texturenum_fullbright) ? MATERIAL_FENCE_FULLBRIGHT : MATERIAL_FENCE;
     if (!strncmp(texture->name, "sky", 3))
         return MATERIAL_SKY;
-    if (TextureIsValid(texture->gl_texturenum_fullbright))
+    if (TextureIsValid(texture->u.gl_texturenum_fullbright))
         return MATERIAL_FULLBRIGHT;
 
     return MATERIAL_BASE;
@@ -252,6 +252,7 @@ GL_GetAnimationBaseTexture(texture_t *texture)
     } while (frame != texture);
 
     Sys_Error("%s: Unable to find base texture for %s", __func__, texture->name);
+    return NULL;
 }
 
 /*
@@ -528,8 +529,8 @@ AddSurfaceVertices(brushmodel_t *brushmodel, msurface_t *surf, vec7_t *verts)
 
 	/* Texture coordinates */
         const mtexinfo_t *const texinfo = surf->texinfo;
-	float s = DotProduct(bspvertex, texinfo->vecs[0]);
-	float t = DotProduct(bspvertex, texinfo->vecs[1]);
+	    float s = DotProduct(bspvertex, texinfo->vecs[0]);
+	    float t = DotProduct(bspvertex, texinfo->vecs[1]);
 
         if (surf->flags & SURF_DRAWTURB) {
             verts[i][3] = s / 64.0f; /* Scaled by standard warp texture width/height of 64 */
@@ -1014,6 +1015,7 @@ GL_BuildMaterials()
 void
 GL_UploadBmodelVertexBuffers()
 {
+#ifdef GL_ARRAY_BUFFER
     if (!gl_buffer_objects_enabled)
         return;
 
@@ -1024,11 +1026,13 @@ GL_UploadBmodelVertexBuffers()
         qglBufferData(GL_ARRAY_BUFFER, buffer->numverts * sizeof(vec7_t), buffer->vertices, GL_STATIC_DRAW);
     }
     qglBindBuffer(GL_ARRAY_BUFFER, 0);
+#endif
 }
 
 void
 GL_FreeBmodelVertexBuffers()
 {
+#ifdef GL_ARRAY_BUFFER
     if (!gl_buffer_objects_enabled)
         return;
 
@@ -1037,6 +1041,7 @@ GL_FreeBmodelVertexBuffers()
         qglDeleteBuffers(1, &buffer->vbo);
 
     num_gl_bmodel_vertex_buffers = 0;
+#endif
 }
 
 
@@ -1086,7 +1091,6 @@ GL_BrushModelLoadLighting(brushmodel_t *brushmodel, dheader_t *header)
     Con_Printf("Corrupt .lit file, ignoring\n");
  fallback:
     Hunk_FreeToLowMark(mark);
-
     /* Fall back to plain lighting, if any */
     if (!headerlump->filelen) {
 	brushmodel->lightdata = NULL;

@@ -122,8 +122,8 @@ typedef struct texture_s {
         struct {
             texture_id_t gl_warpimage;
             int gl_warpimagesize;
-        };
-    };
+        } warp;
+    } u;
 #endif
     // Texture frames animate a 5 frames-per-second
     // So, a frame 'tick' is 0.2 seconds
@@ -168,7 +168,7 @@ typedef struct {
 #define	VERTEXSIZE	7
 typedef struct glpoly_s {
     int numverts;
-    float verts[0][VERTEXSIZE];	// variable sized (xyz s1t1 s2t2)
+    float verts[][VERTEXSIZE];	// variable sized (xyz s1t1 s2t2)
 } glpoly_t;
 #endif
 
@@ -413,7 +413,7 @@ typedef struct {
             GLuint index;
             GLuint texcoord;
             GLuint vertex;
-        };
+        } s;
     } buffers;
     aliashdr_t ahdr; // Must be last, alias model data follows directly.
 } gl_aliashdr_t;

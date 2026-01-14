@@ -18,6 +18,10 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 */
 
+#ifdef __sgi
+#include <alloca.h>
+#endif
+
 #include "cmd.h"
 #include "console.h"
 #include "crc.h"
@@ -193,9 +197,9 @@ GL_FreeTextures()
 {
     gltexture_t *texture;
 
-    list_for_each_entry(texture, &manager.active, list)
+    list_for_each_entry(texture, &manager.active, list, gltexture_t)
         glDeleteTextures(1, &texture->texnum);
-    list_for_each_entry(texture, &manager.inactive, list)
+    list_for_each_entry(texture, &manager.inactive, list, gltexture_t)
         glDeleteTextures(1, &texture->texnum);
 
     for (int i = 0; i < MAX_TMU; i++)
@@ -295,7 +299,7 @@ GL_FrameMemoryStats()
     int numbytes = 0;
 
     gltexture_t *texture;
-    list_for_each_entry(texture, &manager.active, list) {
+    list_for_each_entry(texture, &manager.active, list, gltexture_t) {
         if (texture->last_used_frame == r_framecount) {
             numtextures++;
             numbytes += GL_GetTextureMemorySize(texture);
@@ -361,7 +365,7 @@ GL_Texture_Anisotropy_f(cvar_t *cvar)
     }
 
     gltexture_t *texture;
-    list_for_each_entry(texture, &manager.active, list)
+    list_for_each_entry(texture, &manager.active, list, gltexture_t)
         GL_SetTextureMode(texture);
 }
 
@@ -393,7 +397,7 @@ GL_TextureMode_f(void)
     }
 
     /* Change all the existing mipmap texture objects */
-    list_for_each_entry(texture, &manager.active, list)
+    list_for_each_entry(texture, &manager.active, list, gltexture_t)
         GL_SetTextureMode(texture);
 }
 
@@ -758,7 +762,7 @@ GL_AllocTexture(const model_t *owner, const char *name, unsigned short crc, int 
     gltexture_t *texture;
 
     /* Check the active list for a match */
-    list_for_each_entry(texture, &manager.active, list) {
+    list_for_each_entry(texture, &manager.active, list, gltexture_t) {
         if (owner != texture->owner)
             continue;
         if (!strcmp(name, texture->name)) {
@@ -773,7 +777,7 @@ GL_AllocTexture(const model_t *owner, const char *name, unsigned short crc, int 
     }
 
     /* Check the inactive list for a match, these are unowned */
-    list_for_each_entry(texture, &manager.inactive, list) {
+    list_for_each_entry(texture, &manager.inactive, list, gltexture_t) {
         if (!strcmp(name, texture->name)) {
             if (type != texture->type || (crc != texture->crc && type < TEXTURE_TYPE_LIGHTMAP))
                 goto GL_AllocTexture_setup;
@@ -901,7 +905,7 @@ GL_DisownTextures(const model_t *owner)
      * from the tail if we need a new texture so the least recently
      * used ones will be purged.
      */
-    list_for_each_entry_safe(texture, next, &manager.active, list) {
+    list_for_each_entry_safe(texture, next, &manager.active, list, gltexture_t) {
         if (texture->owner == owner) {
             list_del(&texture->list);
             list_add(&texture->list, &manager.inactive);
@@ -922,7 +926,7 @@ GL_AddTexturesToTree(struct stree_root *root, struct list_node *list_head)
      * clashes, but they do occur.
      */
     *root = STREE_ROOT;
-    list_for_each_entry(texture, list_head, list) {
+    list_for_each_entry(texture, list_head, list, gltexture_t) {
         qboolean result = STree_InsertAlloc(root, texture->name, false);
         if (!result) {
             int counter = 1;
@@ -975,13 +979,13 @@ GL_PrintTextures_f(void)
     }
     if (print_free) {
         int count = 0;
-        list_for_each_entry(texture, &manager.free, list)
+        list_for_each_entry(texture, &manager.free, list, gltexture_t)
             count++;
         Con_Printf("======== %d free textures slots ========\n", count);
     }
 
     Con_Printf("NO OWNER:\n");
-    list_for_each_entry(texture, &manager.active, list) {
+    list_for_each_entry(texture, &manager.active, list, gltexture_t) {
         if (texture->owner)
             continue;
         Con_Printf("%s\n", texture->name);

@@ -365,6 +365,14 @@ Host_Savegame_f(void)
 }
 
 
+static char *
+Host_ReadString(FILE *f, char *buffer)
+{
+    fscanf(f, "%32767s\n", buffer);
+    buffer[32767] = 0;
+    return buffer;
+}
+
 /*
 ===============
 Host_Loadgame_f
@@ -385,11 +393,6 @@ Host_Loadgame_f(void)
 
     /* Take care to not overflow the string buffer with fscanf */
     char string_buffer[32768];
-    #define FREAD_STRING_LINE(_f) ({            \
-        fscanf(_f, "%32767s\n", string_buffer); \
-        string_buffer[32767] = 0;               \
-        string_buffer;                          \
-    })
 
     if (cmd_source != src_command)
 	return;
@@ -426,7 +429,7 @@ Host_Loadgame_f(void)
 		   SAVEGAME_VERSION);
 	return;
     }
-    FREAD_STRING_LINE(f);
+    Host_ReadString(f, string_buffer);
     for (i = 0; i < NUM_SPAWN_PARMS; i++)
 	fscanf(f, "%f\n", &spawn_parms[i]);
 
@@ -438,7 +441,7 @@ Host_Loadgame_f(void)
     current_skill = (int)(tfloat + 0.1);
     Cvar_SetValue("skill", (float)current_skill);
 
-    const char *mapname = FREAD_STRING_LINE(f);
+    const char *mapname = Host_ReadString(f, string_buffer);
     fscanf(f, "%f\n", &time);
 
     CL_Disconnect_f();
@@ -455,7 +458,7 @@ Host_Loadgame_f(void)
 // load the light styles
 
     for (i = 0; i < MAX_LIGHTSTYLES; i++) {
-        const char *lightstyle_value = FREAD_STRING_LINE(f);
+        const char *lightstyle_value = Host_ReadString(f, string_buffer);
         char *lightstyle_buffer = Hunk_AllocName(strlen(lightstyle_value) + 1, "lightstyle");
 	strcpy(lightstyle_buffer, lightstyle_value);
 	sv.lightstyles[i] = lightstyle_buffer;

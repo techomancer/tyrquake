@@ -89,7 +89,14 @@ struct bgm_stream {
 /* ================================================ */
 
 #define STB_VORBIS_NO_PUSHDATA_API
+#if defined(__sgi) || defined(_SGI_MP_SOURCE)
+#include <alloca.h>
+#pragma set woff 1183
+#endif
 #include "stb_vorbis.c"
+#if defined(__sgi) || defined(_SGI_MP_SOURCE)
+#pragma reset woff 1183
+#endif
 
 static struct bgm_stream *BGM_Vorbis_Init(FILE *f, int file_length, void *memory, int memory_size, int *error_out);
 static int BGM_Vorbis_Read(struct bgm_stream *stream, int16_t *dest, int count);

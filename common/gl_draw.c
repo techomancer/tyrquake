@@ -174,6 +174,7 @@ Scrap_AllocBlock(int width, int height, int *x, int *y)
     }
 
     Sys_Error("%s: full", __func__);
+    return NULL;
 }
 
 static void
@@ -197,7 +198,7 @@ Scrap_Alloc(glpic_t *subpic, const qpic8_t *pic)
     subpic->th = (y + pic->height - 0.01) / (float)SCRAP_WIDTH;
 
     subpic->is_scrap = true;
-    subpic->scrapnum = scrap - gl_scraps;
+    subpic->u.scrapnum = scrap - gl_scraps;
 }
 
 static void
@@ -206,14 +207,14 @@ GLPic_Bind(const glpic_t *glpic)
     texture_id_t texture;
 
     if (glpic->is_scrap) {
-        scrap_t *scrap = &gl_scraps[glpic->scrapnum];
+        scrap_t *scrap = &gl_scraps[glpic->u.scrapnum];
         if (scrap->dirty) {
 	    GL_Upload8(scrap->texture, &scrap->pic);
 	    scrap->dirty = false;
 	}
         texture = scrap->texture;
     } else {
-        texture = glpic->texture;
+        texture = glpic->u.texture;
     }
 
     GL_Bind(texture);
@@ -272,7 +273,7 @@ Draw_ReloadPicTextures()
 
     for (i = 0; i < num_draw_glpics; i++) {
         drawpic = &draw_glpics[i];
-        drawpic->glpic->texture = GL_LoadTexture8_GLPic(NULL, drawpic->name, drawpic->glpic);
+        drawpic->glpic->u.texture = GL_LoadTexture8_GLPic(NULL, drawpic->name, drawpic->glpic);
     }
 }
 
@@ -306,7 +307,7 @@ Draw_PicFromWad(const char *name)
     qstrncpy(drawpic->name, name, sizeof(drawpic->name));
     drawpic->glpic = glpic;
 
-    glpic->texture = GL_LoadTexture8_GLPic(NULL, name, glpic);
+    glpic->u.texture = GL_LoadTexture8_GLPic(NULL, name, glpic);
 
     return pic;
 }
@@ -347,7 +348,7 @@ Draw_CachePic(const char *path)
     pic->height = dpic->height;
     pic->pixels = dpic->data;
 
-    cachepic->glpic.texture = GL_LoadTexture8_GLPic(&drawpic_owner, path, &cachepic->glpic);
+    cachepic->glpic.u.texture = GL_LoadTexture8_GLPic(&drawpic_owner, path, &cachepic->glpic);
 
     Hunk_FreeToLowMark(mark);
 
@@ -477,7 +478,7 @@ Draw_InitGLTextures()
     crosshair_texture = GL_LoadTexture8(&drawpic_owner, "crosshair", &crosshair_pic, TEXTURE_TYPE_HUD);
 
     /* Upload the console background texture */
-    conback->texture = GL_LoadTexture8_GLPic(&drawpic_owner, "conback", conback);
+    conback->u.texture = GL_LoadTexture8_GLPic(&drawpic_owner, "conback", conback);
 
     /* create textures for scraps */
     Scrap_InitGLTextures();

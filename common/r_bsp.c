@@ -19,6 +19,10 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 // r_bsp.c
 
+#ifdef __sgi
+#include <alloca.h>
+#endif
+
 #include "quakedef.h"
 #include "r_local.h"
 #include "console.h"

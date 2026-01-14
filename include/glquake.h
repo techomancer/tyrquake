@@ -21,14 +21,21 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #ifndef GLQUAKE_H
 #define GLQUAKE_H
 
+#include <stdint.h>
+
 #ifdef _WIN32
 #include <windows.h>
 #endif
 
+#ifdef USE_SDL_GL
+/* Use SDL's OpenGL header for dynamic GL loading */
+#include "SDL_opengl.h"
+#else
 #ifdef APPLE_OPENGL
 #include <OpenGL/gl.h>
 #else
 #include <GL/gl.h>
+#endif
 #endif
 
 #ifdef _WIN32
@@ -53,7 +60,7 @@ typedef union glmatrix {
         float _21, _22, _23, _24;
         float _31, _32, _33, _34;
         float _41, _42, _43, _44;
-    };
+    } s;
 } glmatrix_t;
 
 void GL_CreateProjectionMatrix(glmatrix_t *matrix, float fov_x, float fov_y);
@@ -112,7 +119,7 @@ typedef struct {
     union {
         texture_id_t texture;
         int scrapnum;
-    };
+    } u;
     float sl, tl, sh, th;
     qpic8_t pic;
 } glpic_t;
@@ -317,6 +324,10 @@ extern void (APIENTRY *qglDrawRangeElements)(GLenum mode, GLuint start, GLuint e
 extern void (APIENTRY *qglCompressedTexImage2D)(GLenum target, GLint level, GLenum internalformat, GLsizei width, GLsizei height, GLint border, GLsizei imageSize, const void *data);
 
 /* Buffer Objects */
+#ifndef GL_VERSION_1_5
+typedef intptr_t GLsizeiptr;
+typedef intptr_t GLintptr;
+#endif
 extern void (APIENTRY *qglBindBuffer)(GLenum target, GLuint buffer);
 extern void (APIENTRY *qglDeleteBuffers)(GLsizei n, const GLuint *buffers);
 extern void (APIENTRY *qglGenBuffers)(GLsizei n, GLuint *buffers);
@@ -350,8 +361,8 @@ struct vertex_programs {
             GLuint alias_lerp;
             GLuint alias_nolerp;
             GLuint warp;
-        };
-    };
+        } s;
+    } u;
 };
 struct fragment_programs {
     union {
@@ -359,8 +370,8 @@ struct fragment_programs {
         struct {
             GLuint warp;
             GLuint warp_fog;
-        };
-    };
+        } s;
+    } u;
 };
 
 extern const char warp_vp_text[];

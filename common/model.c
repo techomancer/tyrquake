@@ -712,15 +712,15 @@ GL_LoadBrushModelTexture(const model_t *model, texture_t *texture)
 
     /* Add warp target or fullbright mask if required */
     if (type == TEXTURE_TYPE_TURB) {
-        texture->gl_warpimage = GL_LoadTexture8(model, va("%s:warp", texture->name), &pic, TEXTURE_TYPE_WARP_TARGET);
-        texture->gl_warpimagesize = pic.width;
+        texture->u.warp.gl_warpimage = GL_LoadTexture8(model, va("%s:warp", texture->name), &pic, TEXTURE_TYPE_WARP_TARGET);
+        texture->u.warp.gl_warpimagesize = pic.width;
     } else if (QPic_HasFullbrights(&pic, type)) {
         type = (texture->name[0] == '{') ? TEXTURE_TYPE_FENCE_FULLBRIGHT : TEXTURE_TYPE_WORLD_FULLBRIGHT;
         pic.width = texture->width;   // Possibly modified by picmip in previous upload
         pic.height = texture->height; // Possibly modified by picmip in previous upload
-        texture->gl_texturenum_fullbright = GL_LoadTexture8(model, va("%s:fullbright", texture->name), &pic, type);
+        texture->u.gl_texturenum_fullbright = GL_LoadTexture8(model, va("%s:fullbright", texture->name), &pic, type);
     } else {
-        texture->gl_texturenum_fullbright = invalid_texture_id;
+        texture->u.gl_texturenum_fullbright = invalid_texture_id;
     }
 }
 

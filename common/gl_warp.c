@@ -21,6 +21,10 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 #include <float.h>
 
+#ifdef __sgi
+#include <alloca.h>
+#endif
+
 #include "console.h"
 #include "glquake.h"
 #include "model.h"
@@ -133,15 +137,15 @@ R_UpdateWarpTextures()
             continue;
 
         /* Set the viewport appropriately for the warp target texture size */
-        if (gl_warpimagesize != texture->gl_warpimagesize) {
-            gl_warpimagesize = texture->gl_warpimagesize;
+        if (gl_warpimagesize != texture->u.warp.gl_warpimagesize) {
+            gl_warpimagesize = texture->u.warp.gl_warpimagesize;
             glViewport(glx, gly + glheight - gl_warpimagesize, gl_warpimagesize, gl_warpimagesize);
         }
 
         // Render warp
         GL_Bind(texture->gl_texturenum);
         glDrawElements(GL_TRIANGLES, numindices, GL_UNSIGNED_SHORT, indices);
-        GL_Bind(texture->gl_warpimage);
+        GL_Bind(texture->u.warp.gl_warpimage);
 
         // Enable legacy generate mipmap parameter if available
         qglTexParameterGenerateMipmap(GL_TRUE);

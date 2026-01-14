@@ -28,7 +28,9 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include <errno.h>
 #include <unistd.h>
 #include <net/if.h>
+#ifndef __sgi
 #include <ifaddrs.h>
+#endif
 
 #include "common.h"
 #include "console.h"
@@ -98,6 +100,99 @@ UDP_PrintLocalAddresses()
 static int
 UDP_InitLocalAddresses(int socket_fd)
 {
+#ifdef __sgi
+    struct ifconf ifc;
+    struct ifreq *ifr, *ifend;
+    struct ifreq ifreq;
+    char buffer[8192];
+    int count = 0;
+
+    if (local_addresses) {
+        Z_Free(mainzone, local_addresses);
+        local_addresses = NULL;
+        num_local_addresses = 0;
+    }
+
+    ifc.ifc_len = sizeof(buffer);
+    ifc.ifc_buf = buffer;
+
+    if (ioctl(socket_fd, SIOCGIFCONF, &ifc) == -1) {
+        NET_Debug("%s: ioctl SIOCGIFCONF failed\n", __func__);
+        return -1;
+    }
+
+    ifr = ifc.ifc_req;
+    ifend = (struct ifreq *)((char *)ifc.ifc_buf + ifc.ifc_len);
+
+    for (; ifr < ifend; ifr++) {
+        if (ifr->ifr_addr.sa_family != AF_INET)
+            continue;
+
+        /* Get flags */
+        ifreq = *ifr;
+        if (ioctl(socket_fd, SIOCGIFFLAGS, &ifreq) < 0)
+            continue;
+
+        if (!(ifreq.ifr_flags & IFF_UP))
+            continue;
+
+        count++;
+    }
+
+    if (!count) {
+        NET_Debug("%s: No network interfaces/addresses to query\n", __func__);
+        return -1;
+    }
+
+    NET_Debug("%s: Found %d addresses\n", __func__, count);
+    local_addresses = Z_Malloc(mainzone, count * sizeof(*local_addresses));
+    if (!local_addresses) {
+        NET_Debug("Not enough memory for UDP configuration.\n");
+        return -1;
+    }
+
+    struct local_address *local_address = local_addresses;
+
+    ifr = ifc.ifc_req;
+    for (; ifr < ifend; ifr++) {
+        if (ifr->ifr_addr.sa_family != AF_INET)
+            continue;
+
+        ifreq = *ifr;
+        if (ioctl(socket_fd, SIOCGIFFLAGS, &ifreq) < 0)
+            continue;
+
+        if (!(ifreq.ifr_flags & IFF_UP))
+            continue;
+
+        local_address->address = ((struct sockaddr_in *)&ifr->ifr_addr)->sin_addr;
+
+        if (ifreq.ifr_flags & IFF_BROADCAST) {
+            if (ioctl(socket_fd, SIOCGIFBRDADDR, &ifreq) >= 0) {
+                local_address->broadcast = ((struct sockaddr_in *)&ifreq.ifr_broadaddr)->sin_addr;
+            } else {
+                local_address->broadcast.s_addr = INADDR_BROADCAST;
+            }
+        } else {
+            local_address->broadcast.s_addr = INADDR_BROADCAST;
+        }
+
+        /* If this address was specifically bound to, then save the broadcast address */
+        if (local_address->address.s_addr == bind_address.ip.l) {
+            broadcast_address.ip.l = local_address->broadcast.s_addr;
+            broadcast_address.port = htons(net_hostport);
+        }
+
+        /* Save the interface name */
+        qstrncpy(local_address->interface_name, ifr->ifr_name, sizeof(local_address->interface_name));
+        local_address++;
+    }
+    num_local_addresses = local_address - local_addresses;
+
+    UDP_PrintLocalAddresses();
+
+    return 0;
+#else
     int result, count;
     struct ifaddrs *interfaces, *interface;
 
@@ -167,6 +262,7 @@ UDP_InitLocalAddresses(int socket_fd)
     UDP_PrintLocalAddresses();
 
     return 0;
+#endif
 }
 
 static void

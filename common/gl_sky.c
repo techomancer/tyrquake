@@ -23,6 +23,10 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include <math.h>
 #include <float.h>
 
+#ifdef __sgi
+#include <alloca.h>
+#endif
+
 #include "glquake.h"
 #include "cmd.h"
 #include "common.h"
@@ -119,13 +123,15 @@ Sky_NewMap()
 static void
 Sky_SkyCommand_f()
 {
+    qboolean succeeded;
+
     switch (Cmd_Argc()) {
 	case 1:
             Con_Printf("\"sky\" is \"%s\"\n", map_skyboxname);
             break;
 	case 2:
             qstrncpy(map_skyboxname, Cmd_Argv(1), sizeof(map_skyboxname));
-            qboolean succeeded = Sky_LoadSkyboxTextures(map_skyboxname);
+            succeeded = Sky_LoadSkyboxTextures(map_skyboxname);
             if (!succeeded) {
                 // Fallback to regular sky...
                 // TODO: Use something a bit nicer than just the name string to flag this
@@ -432,7 +438,7 @@ R_InitSky(const model_t *model, texture_t *mt)
     /* Create the alpha layer */
     pic.pixels = src;
     byte alpha = qclamp(r_skyalpha.value, 0.0f, 1.0f) * 255.0f;
-    mt->gl_texturenum_alpha = GL_LoadTexture8_Alpha(model, va("@%s:foreground", mt->name), &pic, TEXTURE_TYPE_SKY_FOREGROUND, alpha);
+    mt->u.gl_texturenum_alpha = GL_LoadTexture8_Alpha(model, va("@%s:foreground", mt->name), &pic, TEXTURE_TYPE_SKY_FOREGROUND, alpha);
 
     /*
      * Calculate FitzQuake/QuakeSpasm equivalent r_fastsky color as the average

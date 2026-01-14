@@ -22,6 +22,10 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include <assert.h>
 #include <string.h>
 
+#ifdef __sgi
+#include <alloca.h>
+#endif
+
 #include "console.h"
 #include "cvar.h"
 #include "glquake.h"
@@ -235,6 +239,7 @@ void
 GL_ExtensionCheck_BufferObjects()
 {
     gl_buffer_objects_enabled = false;
+#ifdef GL_ARRAY_BUFFER
     if (COM_CheckParm("-noglbuffers"))
         return;
 
@@ -271,6 +276,7 @@ GL_ExtensionCheck_BufferObjects()
 
     if (gl_buffer_objects_enabled)
         Con_Printf("***** GL Buffer Objects Enabled!\n");
+#endif
 }
 
 qboolean gl_vertex_program_enabled;
@@ -466,12 +472,12 @@ GL_InitVertexPrograms()
     if (!gl_vertex_program_enabled)
         return;
 
-    qglGenPrograms(ARRAY_SIZE(vp.handles), vp.handles);
+    qglGenPrograms(ARRAY_SIZE(vp.u.handles), vp.u.handles);
 
     qboolean success = true;
-    success &= GL_CompileProgram(GL_VERTEX_PROGRAM_ARB, vp.alias_lerp, alias_lerp_vp_text);
-    success &= GL_CompileProgram(GL_VERTEX_PROGRAM_ARB, vp.alias_nolerp, alias_nolerp_vp_text);
-    success &= GL_CompileProgram(GL_VERTEX_PROGRAM_ARB, vp.warp, warp_vp_text);
+    success &= GL_CompileProgram(GL_VERTEX_PROGRAM_ARB, vp.u.s.alias_lerp, alias_lerp_vp_text);
+    success &= GL_CompileProgram(GL_VERTEX_PROGRAM_ARB, vp.u.s.alias_nolerp, alias_nolerp_vp_text);
+    success &= GL_CompileProgram(GL_VERTEX_PROGRAM_ARB, vp.u.s.warp, warp_vp_text);
 
     /* If some vertex programs failed to compile, disable the feature */
     if (!success) {
@@ -510,11 +516,11 @@ GL_InitFragmentPrograms()
     if (!gl_fragment_program_enabled)
         return;
 
-    qglGenPrograms(ARRAY_SIZE(fp.handles), fp.handles);
+    qglGenPrograms(ARRAY_SIZE(fp.u.handles), fp.u.handles);
 
     qboolean success = true;
-    success &= GL_CompileProgram(GL_FRAGMENT_PROGRAM_ARB, fp.warp, warp_fp_text);
-    success &= GL_CompileProgram(GL_FRAGMENT_PROGRAM_ARB, fp.warp_fog, warp_fog_fp_text);
+    success &= GL_CompileProgram(GL_FRAGMENT_PROGRAM_ARB, fp.u.s.warp, warp_fp_text);
+    success &= GL_CompileProgram(GL_FRAGMENT_PROGRAM_ARB, fp.u.s.warp_fog, warp_fog_fp_text);
 
     if (!success) {
         Con_SafePrintf(

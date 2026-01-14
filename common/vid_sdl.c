@@ -18,6 +18,9 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 */
 
+/* This file is for software rendering only. For OpenGL, use vid_sgl.c */
+#ifndef GLQUAKE
+
 #include <stdlib.h>
 
 #include "SDL.h"
@@ -27,8 +30,10 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "common.h"
 #include "console.h"
 #include "cvar.h"
+#ifndef GLQUAKE
 #include "d_iface.h"
 #include "d_local.h"
+#endif
 #include "draw.h"
 #include "input.h"
 #include "keys.h"
@@ -127,6 +132,7 @@ VID_CheckAdequateMem
 qboolean
 VID_CheckAdequateMem(int width, int height)
 {
+#ifndef GLQUAKE
     int tbuffersize;
 
     tbuffersize = width * height * sizeof(*d_pzbuffer);
@@ -139,6 +145,7 @@ VID_CheckAdequateMem(int width, int height)
     if ((host_parms.memsize - tbuffersize + SURFCACHE_SIZE_AT_320X200 +
 	 0x10000 * 3) < minimum_memory)
 	return false;
+#endif
 
     return true;
 }
@@ -152,6 +159,7 @@ VID_AllocBuffers
 static qboolean
 VID_AllocBuffers(int width, int height)
 {
+#ifndef GLQUAKE
     int tsize, tbuffersize;
 
     tsize = D_SurfaceCacheForRes(width, height);
@@ -185,6 +193,7 @@ VID_AllocBuffers(int width, int height)
     vid.rowbytes = vid.conrowbytes = width;
 
     R_AllocSurfEdges(false);
+#endif
 
     return true;
 }
@@ -264,7 +273,9 @@ VID_SetMode(const qvidmode_t *mode, const byte *palette)
 
     VID_AllocBuffers(vid.width, vid.height);
 
+#ifndef GLQUAKE
     D_InitCaches(vid_surfcache, vid_surfcachesize);
+#endif
 
     vid_currentmode = mode;
 
@@ -569,3 +580,5 @@ Sys_SendKeyEvents(void)
     VID_ProcessEvents();
 }
 #endif
+
+#endif /* !GLQUAKE */

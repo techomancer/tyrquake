@@ -39,6 +39,10 @@ typedef int fixed16_t;
 #define FIXED16_MAX INT_MAX;
 
 /* min and max macros with type checking */
+#ifdef __sgi
+#define qmax(a,b) (((a) > (b)) ? (a) : (b))
+#define qmin(a,b) (((a) < (b)) ? (a) : (b))
+#else
 #define qmax(a,b) ({       \
     typeof(a) a_ = (a);   \
     typeof(b) b_ = (b);   \
@@ -51,6 +55,7 @@ typedef int fixed16_t;
     (void)(&a_ == &b_);   \
     (a_ < b_) ? a_ : b_;  \
 })
+#endif
 
 /* clamp macro with type checking */
 #define qclamp(var,min,max) qmax(qmin(var,max),min)
@@ -65,12 +70,17 @@ typedef int fixed16_t;
 extern vec3_t vec3_origin;
 extern int nanmask;
 
+#ifdef __sgi
+#include <math.h>
+#define IS_NAN(x) (!isfinite(x))
+#else
 #define	IS_NAN(x) ({ \
 	float *_x = &(x);		\
 	int tmp;			\
 	memcpy(&tmp, _x, sizeof(int));	\
 	((tmp & nanmask) == nanmask);	\
 })
+#endif
 
 static inline qboolean
 is_power_of_two(int x)

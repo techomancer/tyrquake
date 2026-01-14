@@ -18,13 +18,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 */
 
-#ifdef APPLE_OPENGL
-#include <OpenGL/gl.h>
-#else
-#include <GL/gl.h>
-#endif
-
 #include "SDL.h"
+#include "SDL_opengl.h"
 
 #include "cmd.h"
 #include "console.h"
@@ -100,7 +95,7 @@ VID_SetMode(const qvidmode_t *mode, const byte *palette)
     Uint32 flags;
     int i, err;
     qboolean reload_textures = false;
-    int depths[] = { 32, 24, 16 };
+    int depths[] = { 24, 16, 8 };
 
     S_BlockSound();
     S_ClearBuffer();
@@ -118,30 +113,43 @@ VID_SetMode(const qvidmode_t *mode, const byte *palette)
 	flags |= SDL_WINDOW_FULLSCREEN;
 
     /*
-     * Try to set the correct attributes for our desired GL context
-     * - Ensure we request the compatibility context
-     * - Set the requested color buffer BPP (although we may get more?)
-     * - Try to get the best depth buffer we can, try 32, 24, then 16 bits.
+     * Try to set the correct attributes for our desired GL context.
+     * Try to get the best depth buffer we can, try 24, 16, then 8 bits.
+     * Don't set CONTEXT_PROFILE_MASK on legacy OpenGL systems (e.g. IRIX).
      */
+#ifndef __sgi
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_COMPATIBILITY);
-    SDL_GL_SetAttribute(SDL_GL_BUFFER_SIZE, mode->bpp);
+#endif
+    SDL_GL_SetAttribute(SDL_GL_RED_SIZE, 5);
+    SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE, 5);
+    SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE, 5);
+    SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+
+    Con_Printf("Trying video mode %dx%d\n", mode->width, mode->height);
 
     for (i = 0; i < ARRAY_SIZE(depths); i++) {
         SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, depths[i]);
+        Con_Printf("  Trying depth %d... ", depths[i]);
         sdl_window = SDL_CreateWindow("TyrQuake",
                                       SDL_WINDOWPOS_UNDEFINED,
                                       SDL_WINDOWPOS_UNDEFINED,
                                       mode->width, mode->height, flags);
-        if (sdl_window)
-            break;
+        if (sdl_window) {
+            Con_Printf("window OK, ");
+            gl_context = SDL_GL_CreateContext(sdl_window);
+            if (gl_context) {
+                Con_Printf("context OK!\n");
+                break;
+            }
+            Con_Printf("context failed: %s\n", SDL_GetError());
+            SDL_DestroyWindow(sdl_window);
+            sdl_window = NULL;
+        } else {
+            Con_Printf("window failed: %s\n", SDL_GetError());
+        }
     }
-    if (!sdl_window)
-	Sys_Error("%s: Unable to create window: %s", __func__, SDL_GetError());
-
-    gl_context = SDL_GL_CreateContext(sdl_window);
-    if (!gl_context)
-	Sys_Error("%s: Unable to create OpenGL context: %s",
-		  __func__, SDL_GetError());
+    if (!sdl_window || !gl_context)
+	Sys_Error("%s: Unable to create OpenGL context: %s", __func__, SDL_GetError());
 
     err = SDL_GL_MakeCurrent(sdl_window, gl_context);
     if (err)
@@ -238,6 +246,11 @@ VID_Init(const byte *palette)
     if (err < 0)
 	Sys_Error("VID: Couldn't load SDL: %s", SDL_GetError());
 
+    /* Load OpenGL library dynamically via SDL2 */
+    err = SDL_GL_LoadLibrary(NULL);
+    if (err < 0)
+	Sys_Error("VID: Couldn't load OpenGL library: %s", SDL_GetError());
+
     VID_SDL_InitModeList();
     VID_LoadConfig();
     mode = VID_GetCmdlineMode();
@@ -263,10 +276,13 @@ VID_Init(const byte *palette)
 void
 VID_Shutdown(void)
 {
+    if (gl_context)
+	SDL_GL_DeleteContext(gl_context);
     if (sdl_window)
 	SDL_DestroyWindow(sdl_window);
     if (sdl_desktop_format)
 	SDL_FreeFormat(sdl_desktop_format);
+    SDL_GL_UnloadLibrary();
 }
 
 void

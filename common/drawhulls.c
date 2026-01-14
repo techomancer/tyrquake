@@ -40,7 +40,7 @@ typedef struct winding_s {
     struct winding_s *pair;
     struct list_node chain;
     int numpoints;
-    vec3_t points[0];		/* variable sized */
+    vec3_t points[];		/* variable sized */
 } winding_t;
 
 static winding_t *
@@ -463,7 +463,7 @@ free_hull_polys(void)
 {
     winding_t *w, *next;
 
-    list_for_each_entry_safe(w, next, &hull_polys, chain) {
+    list_for_each_entry_safe(w, next, &hull_polys, chain, winding_t) {
 	list_del(&w->chain);
 	free(w);
     }
@@ -491,7 +491,7 @@ do_hull_recursion(const hull_t *hull, const mclipnode_t *node, int side,
 	case CONTENTS_WATER:
 	case CONTENTS_SLIME:
 	case CONTENTS_LAVA:
-	    list_for_each_entry_safe(w, next, polys, chain) {
+	    list_for_each_entry_safe(w, next, polys, chain, winding_t) {
 		list_del(&w->chain);
 		list_add(&w->chain, &hull_polys);
 	    }
@@ -499,7 +499,7 @@ do_hull_recursion(const hull_t *hull, const mclipnode_t *node, int side,
 	case CONTENTS_SOLID:
 	case CONTENTS_SKY:
 	    /* Throw away polys... */
-	    list_for_each_entry_safe(w, next, polys, chain) {
+	    list_for_each_entry_safe(w, next, polys, chain, winding_t) {
 		if (w->pair)
 		    w->pair->pair = NULL;
 		list_del(&w->chain);
@@ -525,7 +525,7 @@ hull_windings_r(const hull_t *hull, const mclipnode_t *node,
     struct list_node frontlist = LIST_HEAD_INIT(frontlist);
     struct list_node backlist = LIST_HEAD_INIT(backlist);
 
-    list_for_each_entry_safe(w, next, polys, chain) {
+    list_for_each_entry_safe(w, next, polys, chain, winding_t) {
 
 	/* PARANIOA - PAIR CHECK */
 	assert(!w->pair || w->pair->pair == w);
@@ -598,7 +598,7 @@ remove_paired_polys(void)
 {
     winding_t *w, *next;
 
-    list_for_each_entry_safe(w, next, &hull_polys, chain) {
+    list_for_each_entry_safe(w, next, &hull_polys, chain, winding_t) {
 	if (w->pair) {
 	    list_del(&w->chain);
 	    free(w);
@@ -670,7 +670,7 @@ R_DrawWorldHull(void)
     winding_t *poly;
     int i;
 
-    list_for_each_entry(poly, &hull_polys, chain) {
+    list_for_each_entry(poly, &hull_polys, chain, winding_t) {
 	srand((intptr_t)poly);
 	glColor3f(rand() % 256 / 255.0, rand() % 256 / 255.0,
 		  rand() % 256 / 255.0);

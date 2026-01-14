@@ -46,25 +46,28 @@ GL_UploadAliasMeshData(aliashdr_t *hdr)
      * TODO: Set these up above and free the original data once static buffers have been uploaded
      */
     gl_aliashdr_t *glhdr = GL_Aliashdr(hdr);
+#ifdef GL_ARRAY_BUFFER
     if (gl_buffer_objects_enabled) {
         qglGenBuffers(ARRAY_SIZE(glhdr->buffers.all), glhdr->buffers.all);
 
         /* Upload the static data for vertices, indices and texcoords */
         float *vertex = (float *)((byte *)hdr + hdr->posedata);
-        qglBindBuffer(GL_ARRAY_BUFFER, glhdr->buffers.vertex);
+        qglBindBuffer(GL_ARRAY_BUFFER, glhdr->buffers.s.vertex);
         qglBufferData(GL_ARRAY_BUFFER, hdr->numposes * hdr->numverts * 6 * sizeof(float), vertex, GL_STATIC_DRAW);
 
         texcoord_t *texcoord = (texcoord_t *)((byte *)hdr + glhdr->texcoords);
-        qglBindBuffer(GL_ARRAY_BUFFER, glhdr->buffers.texcoord);
+        qglBindBuffer(GL_ARRAY_BUFFER, glhdr->buffers.s.texcoord);
         qglBufferData(GL_ARRAY_BUFFER, hdr->numverts * sizeof(texcoord_t), texcoord, GL_STATIC_DRAW);
 
         uint16_t *indices = (uint16_t *)((byte *)hdr + glhdr->indices);
-        qglBindBuffer(GL_ELEMENT_ARRAY_BUFFER, glhdr->buffers.index);
+        qglBindBuffer(GL_ELEMENT_ARRAY_BUFFER, glhdr->buffers.s.index);
         qglBufferData(GL_ELEMENT_ARRAY_BUFFER, hdr->numtris * 3 * sizeof(uint16_t), indices, GL_STATIC_DRAW);
 
         qglBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
         qglBindBuffer(GL_ARRAY_BUFFER, 0);
-    } else {
+    } else
+#endif
+    {
         memset(glhdr->buffers.all, 0, sizeof(glhdr->buffers.all));
     }
 }

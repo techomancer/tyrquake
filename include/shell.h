@@ -105,14 +105,27 @@ void STree_ForEach_Cleanup__(struct stree_root *root);
  * NOTE - don't use a regular 'break' inside this loop, or you'll leak the
  *        allocated stack memory. Use STree_ForEach_break(root).
  */
+#ifdef __sgi
+#define STree_ForEach_After(root__, node__, str__) for (		      \
+	STree_ForEach_Init__((root__), &(node__)),			      \
+	((str__) ? STree_ForEach_After__((root__), &(node__), (str__)) : (void)0); \
+	STree_WalkLeft__((root__), &(node__)) ;				      \
+	STree_WalkRight__(&(node__)) )
+#else
 #define STree_ForEach_After(root__, node__, str__) for (		      \
 	STree_ForEach_Init__((root__), &(node__)),			      \
 	({ if (str__) STree_ForEach_After__((root__), &(node__), (str__));}); \
 	STree_WalkLeft__((root__), &(node__)) ;				      \
 	STree_WalkRight__(&(node__)) )
+#endif
 #define STree_ForEach(root__, node__) \
 	STree_ForEach_After(root__, node__, NULL)
+#ifdef __sgi
+#define STree_ForEach_break(root__) \
+	do { STree_ForEach_Cleanup__(root__); break; } while (0)
+#else
 #define STree_ForEach_break(root__) \
 	({ STree_ForEach_Cleanup__(root__); break; })
+#endif
 
 #endif /* SHELL_H */

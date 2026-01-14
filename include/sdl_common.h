@@ -24,7 +24,7 @@ extern SDL_Window *sdl_window;
 extern SDL_PixelFormat *sdl_desktop_format;
 
 typedef struct {
-    typeof(SDL_PIXELFORMAT_UNKNOWN) format;
+    Uint32 format;
 } qvidformat_t;
 
 /*

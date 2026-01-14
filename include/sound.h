@@ -60,7 +60,7 @@ typedef struct {
     int speed;
     uint16_t width;
     uint16_t stereo;
-    byte data[0];		// variable sized
+    byte data[];		// variable sized
 } sfxcache_t;
 
 typedef struct {

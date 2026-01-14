@@ -32,17 +32,17 @@ struct list_node {
 };
 
 /* Iterate over each entry in the list */
-#define list_for_each_entry(pos, head, member)				\
-	for (pos = container_of((head)->next, typeof(*pos), member);	\
+#define list_for_each_entry(pos, head, member, type)			\
+	for (pos = container_of((head)->next, type, member);		\
 	     &pos->member != (head);					\
-	     pos = container_of(pos->member.next, typeof(*pos), member))
+	     pos = container_of(pos->member.next, type, member))
 
 /* Iterate over the list, safe for removal of entries */
-#define list_for_each_entry_safe(pos, n, head, member)                  \
-	for (pos = container_of((head)->next, typeof(*pos), member),	\
-	     n = container_of(pos->member.next, typeof(*pos), member);	\
+#define list_for_each_entry_safe(pos, n, head, member, type)		\
+	for (pos = container_of((head)->next, type, member),		\
+	     n = container_of(pos->member.next, type, member);		\
 	     &pos->member != (head);					\
-	     pos = n, n = container_of(n->member.next, typeof(*n), member))
+	     pos = n, n = container_of(n->member.next, type, member))
 
 #define LIST_HEAD_INIT(name) { &(name), &(name) }
 

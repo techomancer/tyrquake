@@ -83,8 +83,10 @@ qsnprintf(char *str, size_t size, const char *format, ...)
     return written;
 }
 
+#ifndef __sgi
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wstringop-truncation"
+#endif
 char *
 qstrncpy(char *dest, const char *src, size_t size)
 {
@@ -93,7 +95,9 @@ qstrncpy(char *dest, const char *src, size_t size)
 
     return dest;
 }
+#ifndef __sgi
 #pragma GCC diagnostic pop
+#endif
 
 // ======================================================================
 
@@ -857,7 +861,7 @@ SZ_Print(sizebuf_t *buf, const char *data)
     if (!buf->cursize || buf->data[buf->cursize - 1])
 	memcpy(SZ_GetSpace(buf, len + 1), data, len + 1);
     else
-	memcpy(SZ_GetSpace(buf, len) - 1, data, len + 1);
+	memcpy((byte *)SZ_GetSpace(buf, len) - 1, data, len + 1);
 }
 
 

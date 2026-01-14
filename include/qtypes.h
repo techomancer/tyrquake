@@ -21,6 +21,13 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #ifndef QTYPES_H
 #define QTYPES_H
 
+#ifdef __sgi
+#include <stddef.h>
+#undef offsetof
+#define offsetof(type, member) ((size_t)&(((type*)0)->member))
+#define ffsl ffs
+#endif
+
 typedef unsigned char byte;
 
 typedef int qboolean;
@@ -50,6 +57,12 @@ enum {
  * @member:     the name of the member within the struct.
  *
  */
+#ifdef __sgi
+#define container_of(ptr, type, member) \
+	((type *)((char *)(ptr) - offsetof(type, member)))
+#define const_container_of(ptr, type, member) \
+	((const type *)((const char *)(ptr) - offsetof(type, member)))
+#else
 #define container_of(ptr, type, member) ({                      \
 	typeof( ((type *)0)->member ) *__mptr = (ptr);          \
         (type *)( (char *)__mptr - offsetof(type,member) );})
@@ -57,5 +70,6 @@ enum {
 #define const_container_of(ptr, type, member) ({                \
 	const typeof( ((type *)0)->member ) *__mptr = (ptr);    \
         (const type *)( (const char *)__mptr - offsetof(type,member) );})
+#endif
 
 #endif /* QTYPES_H */

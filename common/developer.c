@@ -156,7 +156,7 @@ DbgPanel_BufferChar(dbgpanel_buffer_t *buffer, const debug_panel_t *panel, vec3_
 void
 DbgPanel_Draw(debug_panel_t *panel)
 {
-    texture_id_t backtile_texture = const_container_of(draw_backtile, glpic_t, pic)->texture;
+    texture_id_t backtile_texture = const_container_of(draw_backtile, glpic_t, pic)->u.texture;
     int row, col, width, height;
     float scale;
     vec3_t base, corner;
