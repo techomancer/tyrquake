@@ -185,12 +185,22 @@ GL_Bind(texture_id_t texture_id)
     texture->last_used_frame = r_framecount;
 
     if (tmu_texture[current_tmu] == texture->texnum)
-	return;
+	    return;
     tmu_texture[current_tmu] = texture->texnum;
 
     glBindTexture(GL_TEXTURE_2D, texture->texnum);
     glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, texture->max_miplevel);
 }
+
+/*
+ * Texture ID recycling FIFO for lightmap updates on drivers
+ * with poor glTexSubImage2D support (e.g. IRIX Impact).
+ * Recycling avoids memory churn from repeated alloc/free.
+ */
+#define TEXTURE_RECYCLE_SIZE 16
+static GLuint recycle_fifo[TEXTURE_RECYCLE_SIZE];
+static int recycle_head = 0;
+static int recycle_tail = 0;
 
 void
 GL_FreeTextures()
@@ -202,11 +212,59 @@ GL_FreeTextures()
     list_for_each_entry(texture, &manager.inactive, list, gltexture_t)
         glDeleteTextures(1, &texture->texnum);
 
+    /* Delete textures in recycle FIFO */
+    while (recycle_head != recycle_tail) {
+        glDeleteTextures(1, &recycle_fifo[recycle_tail]);
+        recycle_tail = (recycle_tail + 1) % TEXTURE_RECYCLE_SIZE;
+    }
+
     for (int i = 0; i < MAX_TMU; i++)
         tmu_texture[i] = 0;
     current_tmu = 0;
 
     GL_InitTextureManager();
+}
+
+/*
+ * Swap the underlying GL texture for a lightmap texture_id.
+ * Old texture goes into recycle FIFO, new one taken from FIFO or generated.
+ * Returns the new GLuint texture name for immediate use.
+ */
+GLuint
+GL_SwapLightmapTexture(texture_id_t texture_id)
+{
+    gltexture_t *texture = IdToTexture(texture_id);
+    GLuint old_texnum = texture->texnum;
+    GLuint new_texnum;
+    int next_head = (recycle_head + 1) % TEXTURE_RECYCLE_SIZE;
+
+    if (next_head == recycle_tail) {
+        /* FIFO full, reuse oldest texture ID directly */
+        new_texnum = recycle_fifo[recycle_tail];
+        recycle_fifo[recycle_tail] = old_texnum;
+        recycle_tail = (recycle_tail + 1) % TEXTURE_RECYCLE_SIZE;
+    } else if (recycle_head != recycle_tail) {
+        /* FIFO has entries, take from tail and add old to head */
+        new_texnum = recycle_fifo[recycle_tail];
+        recycle_tail = (recycle_tail + 1) % TEXTURE_RECYCLE_SIZE;
+        recycle_fifo[recycle_head] = old_texnum;
+        recycle_head = next_head;
+    } else {
+        /* FIFO empty, generate new texture and add old to FIFO */
+        glGenTextures(1, &new_texnum);
+        recycle_fifo[recycle_head] = old_texnum;
+        recycle_head = next_head;
+    }
+
+    texture->texnum = new_texnum;
+
+    /* Clear TMU cache since texture ID changed */
+    for (int i = 0; i < MAX_TMU; i++) {
+        if (tmu_texture[i] == old_texnum)
+            tmu_texture[i] = 0;
+    }
+
+    return new_texnum;
 }
 
 static GLint

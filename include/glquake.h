@@ -125,6 +125,7 @@ typedef struct {
 } glpic_t;
 
 void GL_FreeTextures();
+GLuint GL_SwapLightmapTexture(texture_id_t texture_id);
 
 void GL_Upload8(texture_id_t texture, qpic8_t *pic);
 void GL_Upload8_Alpha(texture_id_t texture, qpic8_t *pic, byte alpha);

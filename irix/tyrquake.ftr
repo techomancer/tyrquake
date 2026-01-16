@@ -1,0 +1,11 @@
+TYPE TyrQuakeExecutable
+    MATCH      tag == 0x54514B31;
+    LEGEND     TyrQuake
+    SUPERTYPE  Executable
+    CMD OPEN   $LEADER
+    ICON       {
+        include("quake1.fti");
+    }
+    ATTRIBUTE COMMANDER {
+        category "Games";
+    }

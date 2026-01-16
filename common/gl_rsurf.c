@@ -177,7 +177,8 @@ R_BuildLightMap(msurface_t *surf, byte *dest, int stride)
 /*
  * R_UploadLightmapBlockUpdates
  *
- * Re-uploads the modified region of the given lightmap number
+ * Re-uploads modified lightmap blocks by allocating new textures.
+ * This avoids glTexSubImage2D which has issues on some drivers (IRIX Impact).
  */
 static void
 R_UploadLightmapBlockUpdates(glbrushmodel_t *glbrushmodel)
@@ -185,36 +186,28 @@ R_UploadLightmapBlockUpdates(glbrushmodel_t *glbrushmodel)
     int numblocks = glbrushmodel->resources->numblocks;
     lm_block_t *block = glbrushmodel->resources->blocks;
 
-    /* set unpacking width to BLOCK_WIDTH, reset after */
-    glPixelStorei(GL_UNPACK_ROW_LENGTH, BLOCK_WIDTH);
-
     for (int i = 0; i < numblocks; i++, block++) {
         if (!block->modified)
             continue;
 
-        glRect_t *rect = &block->rectchange;
-        unsigned offset = (BLOCK_WIDTH * rect->t + rect->l) * gl_lightmap_bytes;
-        byte *pixels = block->data + offset;
+        /* Swap to a new texture, queue old one for deletion */
+        GLuint texnum = GL_SwapLightmapTexture(block->texture);
 
-        GL_Bind(block->texture);
-        glTexSubImage2D(GL_TEXTURE_2D,
-                        0,
-                        rect->l, /* x-offset */
-                        rect->t, /* y-offset */
-                        rect->w,
-                        rect->h,
-                        gl_lightmap_format,
-                        GL_UNSIGNED_BYTE,
-                        pixels);
-        rect->l = BLOCK_WIDTH;
-        rect->t = BLOCK_HEIGHT;
-        rect->h = 0;
-        rect->w = 0;
+        /* Upload the entire lightmap block to the new texture */
+        glBindTexture(GL_TEXTURE_2D, texnum);
+        glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexImage2D(GL_TEXTURE_2D, 0, gl_lightmap_format, BLOCK_WIDTH,
+                     BLOCK_HEIGHT, 0, gl_lightmap_format, GL_UNSIGNED_BYTE,
+                     block->data);
+
+        block->rectchange.l = BLOCK_WIDTH;
+        block->rectchange.t = BLOCK_HEIGHT;
+        block->rectchange.h = 0;
+        block->rectchange.w = 0;
         block->modified = false;
         c_lightmaps_uploaded++;
     }
-
-    glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
 }
 
 /*
