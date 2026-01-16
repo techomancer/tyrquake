@@ -97,11 +97,7 @@ R_AddDynamicLights(const msurface_t *surf, unsigned *blocklights)
 		    dist = td + (sd >> 1);
 		if (dist < minlight) {
                     float scale = (rad - dist) * 256.0f;
-                    unsigned *dest = &blocklights[(t * smax + s) * gl_lightmap_bytes];
-		    *dest++ += dl->color[0] * scale;
-		    *dest++ += dl->color[1] * scale;
-		    *dest++ += dl->color[2] * scale;
-                    dest++;
+                    blocklights[t * smax + s] += scale;
                 }
 	    }
 	}
@@ -123,7 +119,7 @@ R_BuildLightMap(msurface_t *surf, byte *dest, int stride)
     byte *lightmap;
     unsigned scale;
     int map;
-    unsigned blocklights[18 * 18 * gl_lightmap_bytes];
+    unsigned blocklights[18 * 18];
     unsigned *block;
 
     surf->cached_dlight = (surf->dlightframe == r_framecount);
@@ -134,47 +130,38 @@ R_BuildLightMap(msurface_t *surf, byte *dest, int stride)
 
     /* set to full bright if no light data */
     if (!cl.worldmodel->lightdata) {
-        memset(blocklights, 255, size * gl_lightmap_bytes * sizeof(blocklights[0]));
-	    goto store;
+        memset(blocklights, 255, size * sizeof(blocklights[0]));
+        goto store;
     }
 
     /* clear to no light */
-    memset(blocklights, 0, size * gl_lightmap_bytes * sizeof(blocklights[0]));
+    memset(blocklights, 0, size * sizeof(blocklights[0]));
 
     /* add all the lightmaps */
     lightmap = surf->samples;
     if (lightmap) {
-    	foreach_surf_lightstyle(surf, map) {
+        foreach_surf_lightstyle(surf, map) {
             scale = d_lightstylevalue[surf->styles[map]];
             surf->cached_light[map] = scale;	// 8.8 fraction
             block = blocklights;
             for (i = 0; i < size; i++) {
                 *block++ += *lightmap++ * scale;
-                *block++ += *lightmap++ * scale;
-                *block++ += *lightmap++ * scale;
-                block++, lightmap++;
             }
-	    }
+        }
     }
 
     /* add all the dynamic lights */
     if (surf->dlightframe == r_framecount)
-	    R_AddDynamicLights(surf, blocklights);
+        R_AddDynamicLights(surf, blocklights);
 
     /* bound, invert, and shift */
   store:
     block = blocklights;
     int shift = gl_overbright.value ? 8 : 7;
-    for (i = 0; i < tmax; i++, dest += stride - (smax * gl_lightmap_bytes)) {
+    for (i = 0; i < tmax; i++, dest += stride - smax) {
         for (j = 0; j < smax; j++) {
             unsigned v = *block++ >> shift;
             *dest++ = qmin(v, 255u);
-            v = *block++ >> shift;
-            *dest++ = qmin(v, 255u);
-            v = *block++ >> shift;
-            *dest++ = qmin(v, 255u);
-            *dest++ = 255;
-            block++;
         }
     }
 }
@@ -1024,7 +1011,7 @@ TriBuf_DrawSolid(triangle_buffer_t *buffer, const texture_t *texture, lm_block_t
         glDisable(GL_BLEND);
         glDepthFunc(GL_LEQUAL);
     }
-#if 0
+
     /* Extra pass for fullbrights */
     if ((!gl_mtexable || gl_num_texture_units < 3) && TextureIsValid(texture->u.gl_texturenum_fullbright) && gl_fullbrights.value) {
         if (gl_mtexable) {
@@ -1050,7 +1037,7 @@ TriBuf_DrawSolid(triangle_buffer_t *buffer, const texture_t *texture, lm_block_t
             GL_EnableMultitexture();
         }
     }
-#endif
+
     if (flags & SURF_DRAWFENCE) {
         if (alpha < 1.0f)
             glAlphaFunc(GL_GREATER, 0.666);
@@ -1688,14 +1675,14 @@ GL_BeginMaterialChains()
 {
     glEnableClientState(GL_VERTEX_ARRAY);
     if (gl_mtexable) {
-	qglClientActiveTexture(GL_TEXTURE0);
+	    qglClientActiveTexture(GL_TEXTURE0);
     }
     glEnableClientState(GL_TEXTURE_COORD_ARRAY);
     if (gl_mtexable) {
-	qglClientActiveTexture(GL_TEXTURE1);
-	glEnableClientState(GL_TEXTURE_COORD_ARRAY);
+        qglClientActiveTexture(GL_TEXTURE1);
+        glEnableClientState(GL_TEXTURE_COORD_ARRAY);
 
-	GL_EnableMultitexture();
+        GL_EnableMultitexture();
     }
 }
 
@@ -1703,10 +1690,10 @@ static void
 GL_EndMaterialChains()
 {
     if (gl_mtexable) {
-	GL_DisableMultitexture();
-	qglClientActiveTexture(GL_TEXTURE1);
-	glDisableClientState(GL_TEXTURE_COORD_ARRAY);
-	qglClientActiveTexture(GL_TEXTURE0);
+        GL_DisableMultitexture();
+        qglClientActiveTexture(GL_TEXTURE1);
+        glDisableClientState(GL_TEXTURE_COORD_ARRAY);
+        qglClientActiveTexture(GL_TEXTURE0);
     }
 
     glDisableClientState(GL_VERTEX_ARRAY);
@@ -2223,8 +2210,8 @@ R_DrawWorld(void)
     glbrushmodel = GLBrushModel(cl.worldmodel);
 
     if (_gl_drawhull.value) {
-	GL_DisableMultitexture();
-	glDisable(GL_TEXTURE_2D);
+        GL_DisableMultitexture();
+        glDisable(GL_TEXTURE_2D);
     }
 
     if (_gl_drawhull.value) {

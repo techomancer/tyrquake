@@ -38,7 +38,7 @@ typedef struct lm_block_s {
     qboolean modified;
     glRect_t rectchange;
     int allocated[BLOCK_WIDTH];
-    byte data[BLOCK_WIDTH * BLOCK_HEIGHT * 4]; /* lightmaps */
+    byte data[BLOCK_WIDTH * BLOCK_HEIGHT]; /* lightmaps (luminance) */
     texture_id_t texture;
 } lm_block_t;
 
@@ -213,11 +213,5 @@ ConstGLBrushModel(const brushmodel_t *brushmodel)
 
 /* Allocates lightmap blocks and material lists for all loaded BSP models */
 void GL_BuildMaterials();
-
-/* Colored lighting file header */
-typedef struct {
-    char identifier[4];
-    int version;
-} litheader_t;
 
 #endif /* GL_MODEL_H */

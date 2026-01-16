@@ -1,17 +1,14 @@
 #!/bin/bash
 
-expect << 'EOF'
-set timeout -1
-spawn telnet octopus
-expect "login:"
-send "root\r"
-expect "Password:"
-send "p00pp00p\r"
-expect "#"
-send "cd /root/tyrquake/irix\r"
-expect "#"
-send "make\r"
-expect "#"
-send "exit\r"
-expect eof
-EOF
+{
+    sleep 2
+    echo "root"
+    sleep 1
+    echo "p00pp00p"
+    sleep 1
+    echo "cd /root/tyrquake/irix"
+    sleep 1
+    echo "make"
+    sleep 60
+    echo "exit"
+} | telnet octopus

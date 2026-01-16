@@ -106,8 +106,8 @@ extern float gldepthmin, gldepthmax;
 
 #define gl_solid_format GL_RGB
 #define gl_alpha_format GL_RGBA
-#define gl_lightmap_format GL_RGBA
-#define gl_lightmap_bytes 4
+#define gl_lightmap_format GL_LUMINANCE
+#define gl_lightmap_bytes 1
 
 typedef struct {
     texture_id_t base;            // The base texture

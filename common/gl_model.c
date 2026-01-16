@@ -1050,63 +1050,15 @@ GL_BrushModelLoadLighting(brushmodel_t *brushmodel, dheader_t *header)
 {
     const model_t *model = &brushmodel->model;
     const lump_t *headerlump = &header->lumps[LUMP_LIGHTING];
-    litheader_t *litheader;
-    size_t filesize;
-    char litfilename[MAX_QPATH];
-    byte *in, *out;
 
-    /* Attempt to load a .lit file for colored lighting */
-    int mark = Hunk_LowMark();
-    COM_DefaultExtension(model->name, ".lit", litfilename, sizeof(litfilename));
-    litheader = COM_LoadHunkFile(litfilename, &filesize);
-    if (!litheader)
-        goto fallback;
-    if (filesize < sizeof(litheader_t) + headerlump->filelen * 3)
-        goto fallback_corrupt;
-    if (memcmp(litheader->identifier, "QLIT", 4))
-        goto fallback_corrupt;
-
-    litheader->version = LittleLong(litheader->version);
-    if (litheader->version != 1) {
-        Con_Printf("Unknown .lit file version (%d), ignoring\n", litheader->version);
-        goto fallback;
-    }
-
-    /* Expand to RGBA format */
-    Hunk_AllocExtend(litheader, sizeof(litheader_t) + headerlump->filelen * 4);
-    out = (byte *)(litheader + 1);
-    in = out + headerlump->filelen;
-    memmove(in, out, headerlump->filelen * 3);
-    for (int i = 0; i < headerlump->filelen; i++) {
-        *out++ = *in++;
-        *out++ = *in++;
-        *out++ = *in++;
-        *out++ = 255;
-    }
-
-    brushmodel->lightdata = (byte *)(litheader + 1);
-    return;
-
- fallback_corrupt:
-    Con_Printf("Corrupt .lit file, ignoring\n");
- fallback:
-    Hunk_FreeToLowMark(mark);
-    /* Fall back to plain lighting, if any */
     if (!headerlump->filelen) {
-	brushmodel->lightdata = NULL;
+        brushmodel->lightdata = NULL;
         return;
     }
 
-    /* Expand to RGBA format */
-    brushmodel->lightdata = Mod_AllocName(headerlump->filelen * gl_lightmap_bytes, model->name);
-    in = (byte *)header + headerlump->fileofs;
-    out = brushmodel->lightdata;
-    for (int i = 0; i < headerlump->filelen; i++, in++) {
-        *out++ = *in;
-        *out++ = *in;
-        *out++ = *in;
-        *out++ = 255;
-    }
+    /* Copy grayscale lightmap data directly */
+    brushmodel->lightdata = Mod_AllocName(headerlump->filelen, model->name);
+    memcpy(brushmodel->lightdata, (byte *)header + headerlump->fileofs, headerlump->filelen);
 }
 
 static brush_loader_t GL_BrushModelLoader = {
