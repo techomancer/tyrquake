@@ -4,8 +4,5 @@ TYPE TyrQuakeExecutable
     SUPERTYPE  Executable
     CMD OPEN   $LEADER
     ICON       {
-        include("quake1.fti");
-    }
-    ATTRIBUTE COMMANDER {
-        category "Games";
+        include("iconlib/quake1.fti");
     }

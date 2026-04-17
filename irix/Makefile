@@ -43,7 +43,7 @@ dist: $(TARGET)
 	tag 0x54514B31 dist/usr/games/tyrquake/$(TARGET)
 	cp tyrquake.sh dist/usr/games/tyrquake
 	tag 0x54514B31 dist/usr/games/tyrquake/tyrquake.sh
-	cp autoexec.cfg dist/usr/games/tyrquake
+	cp autoexec.cfg dist/usr/games/tyrquake/id1
 	cp tyrquake.ftr dist/usr/lib/filetype/local
 	cp quake1.fti dist/usr/lib/filetype/local/iconlib
 	cp id1/pak0.pak dist/usr/games/tyrquake/id1
