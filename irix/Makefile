@@ -50,7 +50,7 @@ dist: $(TARGET)
 	cp id1/pak1.pak dist/usr/games/tyrquake/id1
 	sort -k 5,6 tyrquake.idb -o dist/tyrquake.idb
 	gendist -sbase dist -idb dist/tyrquake.idb -spec tyrquake.spec -dist dist/tardist -v
-	cd dist/tardist && tar cvf ../../tyrquake-0.71.tardist *
+	cd dist/tardist && tar cvf ../../tyrquake-0.71-72.tardist *
 
 clean:
 	rm -f *.o tyr-quake tyr-glquake

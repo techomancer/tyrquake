@@ -2,7 +2,7 @@ product tyrquake
     id "TyrQuake"
     image gl
         id "OpenGL Renderer"
-        version 71
+        version 72
         subsys base default
             id "Base OpenGL"
             replaces tyrquake.gl.base 0 1000000000
@@ -11,7 +11,7 @@ product tyrquake
     endimage
     image data
         id "Data Files"
-        version 71
+        version 72
         subsys base default
             id "Base Data"
             replaces tyrquake.data.base 0 1000000000
