@@ -1,7 +1,7 @@
 f 0755 root sys /usr/games/tyrquake/tyr-glquake usr/games/tyrquake/tyr-glquake tyrquake.gl.base tag(0x54514B31)
 f 0755 root sys /usr/games/tyrquake/tyrquake.sh usr/games/tyrquake/tyrquake.sh tyrquake.gl.base tag(0x54514B31) exitop("iconbookedit -add \"Category:File Name:/usr/games/tyrquake/tyrquake.sh\" -syspage Games") removeop("iconbookedit -remove \"Category:File Name:/usr/games/tyrquake/tyrquake.sh\" -syspage Games")
 f 0644 root sys /usr/games/tyrquake/id1/autoexec.cfg usr/games/tyrquake/id1/autoexec.cfg tyrquake.data.base
-f 0644 root sys /usr/lib/filetype/local/tyrquake.ftr usr/lib/filetype/local/tyrquake.ftr tyrquake.data.base exitop("cd /usr/lib/filetype && make") removeop("cd /usr/lib/filetype && make")
-f 0644 root sys /usr/lib/filetype/local/iconlib/quake1.fti usr/lib/filetype/local/iconlib/quake1.fti tyrquake.data.base
+f 0644 root sys /usr/lib/filetype/install/tyrquake.ftr usr/lib/filetype/install/tyrquake.ftr tyrquake.data.base exitop("rm -f $rbase/usr/lib/filetype/local/tyrquake.ftr; cd $rbase/usr/lib/filetype && make") removeop("cd $rbase/usr/lib/filetype && make")
+f 0644 root sys /usr/lib/filetype/install/iconlib/quake1.fti usr/lib/filetype/install/iconlib/quake1.fti tyrquake.data.base
 f 0644 root sys /usr/games/tyrquake/id1/pak0.pak usr/games/tyrquake/id1/pak0.pak tyrquake.data.base
 f 0644 root sys /usr/games/tyrquake/id1/pak1.pak usr/games/tyrquake/id1/pak1.pak tyrquake.data.base

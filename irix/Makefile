@@ -35,8 +35,8 @@ dist: $(TARGET)
 	rm -rf dist
 	mkdir -p dist/usr/games/tyrquake
 	mkdir -p dist/usr/games/tyrquake/id1
-	mkdir -p dist/usr/lib/filetype/local
-	mkdir -p dist/usr/lib/filetype/local/iconlib
+	mkdir -p dist/usr/lib/filetype/install
+	mkdir -p dist/usr/lib/filetype/install/iconlib
 	mkdir -p dist/tardist
 	cp $(TARGET) dist/usr/games/tyrquake
 	strip dist/usr/games/tyrquake/$(TARGET)
@@ -44,8 +44,8 @@ dist: $(TARGET)
 	cp tyrquake.sh dist/usr/games/tyrquake
 	tag 0x54514B31 dist/usr/games/tyrquake/tyrquake.sh
 	cp autoexec.cfg dist/usr/games/tyrquake/id1
-	cp tyrquake.ftr dist/usr/lib/filetype/local
-	cp quake1.fti dist/usr/lib/filetype/local/iconlib
+	cp tyrquake.ftr dist/usr/lib/filetype/install
+	cp quake1.fti dist/usr/lib/filetype/install/iconlib
 	cp id1/pak0.pak dist/usr/games/tyrquake/id1
 	cp id1/pak1.pak dist/usr/games/tyrquake/id1
 	sort -k 5,6 tyrquake.idb -o dist/tyrquake.idb
